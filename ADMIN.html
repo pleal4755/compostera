@@ -677,9 +677,9 @@ td.hi{background:var(--ms6)}
 
       <!-- Reporte: Volteos por temporada -->
       <div id="rep-pane-temporada" style="display:none">
-        <div class="ap ap-i" style="margin-bottom:12px"><i class="ti ti-info-circle"></i><div>Total de volteos (incluye volteos y riegos) por pila, agrupados por <strong>temporada</strong> de recepción de materia prima (la temporada arranca en noviembre; ej.: nov-2025 a oct-2026 = "25-26"). Cuentan las pilas con análisis SOLVITA registrado; con la casilla activada se suman también las que ya fueron despachadas o trasladadas a montículo aunque no tengan SOLVITA.</div></div>
+        <div class="ap ap-i" style="margin-bottom:12px"><i class="ti ti-info-circle"></i><div>Total de volteos (incluye volteos y riegos) por pila, agrupados por <strong>temporada</strong> de recepción de materia prima (la temporada arranca en noviembre; ej.: nov-2025 a oct-2026 = "25-26"). Cuentan las pilas con análisis SOLVITA registrado; con la primera casilla se suman también las que ya fueron despachadas o trasladadas a montículo aunque no tengan SOLVITA, y con <strong>"Todas las pilas"</strong> se ven absolutamente todas, estén o no terminadas.</div></div>
         <div class="card" style="margin-bottom:12px"><div class="ch"><div class="ct2"><i class="ti ti-calendar-stats"></i> Resumen por temporada</div></div>
-          <div class="tw"><table><thead><tr><th>Temporada</th><th style="text-align:right">Pilas</th><th style="text-align:right">Volteos totales</th><th style="text-align:right">Prom. volteos/pila</th><th style="text-align:right">TM frescas</th></tr></thead><tbody id="rep-temp-resumen-tb"></tbody></table></div>
+          <div class="tw"><table><thead><tr><th>Temporada</th><th style="text-align:right">Pilas</th><th style="text-align:right">Volteos totales</th><th style="text-align:right">Prom. volteos/pila</th><th style="text-align:right">TM frescas</th><th style="text-align:right">Costo acumulado</th><th style="text-align:right">Costo actual en pilas</th></tr></thead><tbody id="rep-temp-resumen-tb"></tbody></table></div>
         </div>
         <div style="display:flex;gap:14px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
           <div style="display:flex;gap:8px;align-items:center">
@@ -690,10 +690,15 @@ td.hi{background:var(--ms6)}
             <input type="checkbox" id="rep-temp-incluir-mov" checked onchange="rRepTemporada()">
             Incluir pilas despachadas / trasladadas a montículo (aunque no tengan SOLVITA registrado)
           </label>
+          <label style="display:flex;gap:6px;align-items:center;font-size:11px;color:var(--ink3);cursor:pointer;font-weight:600">
+            <input type="checkbox" id="rep-temp-todas" onchange="rRepTemporada()">
+            Todas las pilas (aunque no estén terminadas)
+          </label>
         </div>
         <div class="kr" id="rep-temp-kpis"></div>
         <div class="card"><div class="ch"><div class="ct2"><i class="ti ti-stack-2"></i> Detalle de pilas — <span id="rep-temp-det-lbl"></span></div></div>
-          <div class="tw"><table><thead><tr><th>Código</th><th>Formación</th><th>Estado</th><th style="text-align:right">TM frescas</th><th style="text-align:right">TM disp.</th><th style="text-align:right">Volteos</th></tr></thead><tbody id="rep-temp-det-tb"></tbody></table></div>
+          <div class="tw"><table><thead><tr><th>Código</th><th>Formación</th><th>Estado</th><th style="text-align:right">TM frescas</th><th style="text-align:right">TM disp.</th><th style="text-align:right">Volteos</th><th style="text-align:right">Costo acumulado</th><th style="text-align:right">Costo actual</th><th style="text-align:right">$/TM disp.</th></tr></thead><tbody id="rep-temp-det-tb"></tbody></table></div>
+          <div style="font-size:10.5px;color:var(--ink4);padding:6px 12px 10px"><strong>Costo acumulado</strong> = todo lo invertido en la pila (materia prima, labores y costos recibidos por traslados) · <strong>Costo actual</strong> = lo que queda en la pila hoy, después de lo que cedió por traslados y despachos (por eso es $0 en las ya despachadas) · <strong>$/TM disp.</strong> = costo actual ÷ TM disponibles.</div>
         </div>
       </div>
 
@@ -4609,15 +4614,21 @@ function rRepTemporada(){
   (DB.desps||[]).forEach(function(d){ if(d.pila) salida[d.pila]=true; });
   var incEl=document.getElementById('rep-temp-incluir-mov');
   var incluir = incEl ? incEl.checked : true;
-  var pilas=DB.pilas.filter(function(p){ return conSolv[p.cod] || (incluir && salida[p.cod]); });
+  var todEl=document.getElementById('rep-temp-todas');
+  var todas = todEl ? todEl.checked : false;
+  var incEl2=document.getElementById('rep-temp-incluir-mov');
+  if(incEl2) incEl2.disabled = todas;
+  var pilas = todas ? DB.pilas.slice() : DB.pilas.filter(function(p){ return conSolv[p.cod] || (incluir && salida[p.cod]); });
   // Agrupar por temporada
   var porTemp={};
   pilas.forEach(function(p){
     var t=temporadaDe(p.fecha)||'(sin fecha)';
-    if(!porTemp[t]) porTemp[t]={pilas:[],volteos:0,tmF:0};
+    if(!porTemp[t]) porTemp[t]={pilas:[],volteos:0,tmF:0,cBr:0,cAct:0};
     porTemp[t].pilas.push(p);
     porTemp[t].volteos += totalVolteos(p.cod);
     porTemp[t].tmF += tmF(p);
+    porTemp[t].cBr += cBruto(p);
+    porTemp[t].cAct += cT(p);
   });
   var temps=Object.keys(porTemp).sort(function(a,b){return b.localeCompare(a);}); // más reciente primero
   // Tabla resumen por temporada
@@ -4628,8 +4639,10 @@ function rRepTemporada(){
       +'<td style="text-align:right">'+n+'</td>'
       +'<td style="text-align:right"><strong style="color:var(--ms2)">'+g.volteos+'</strong></td>'
       +'<td style="text-align:right">'+fN(n>0?g.volteos/n:0,1)+'</td>'
-      +'<td style="text-align:right">'+fN(g.tmF,2)+'</td></tr>';
-  }).join('') : '<tr><td colspan="5"><div class="em"><i class="ti ti-calendar-stats"></i>No hay pilas con análisis SOLVITA registrado.</div></td></tr>';
+      +'<td style="text-align:right">'+fN(g.tmF,2)+'</td>'
+      +'<td style="text-align:right">'+fM(g.cBr)+'</td>'
+      +'<td style="text-align:right">'+fM(g.cAct)+'</td></tr>';
+  }).join('') : '<tr><td colspan="7"><div class="em"><i class="ti ti-calendar-stats"></i>'+(todas?'No hay pilas registradas.':'No hay pilas con análisis SOLVITA registrado.')+'</div></td></tr>';
   // Selector de temporada (conserva selección previa si sigue existiendo)
   var sel=document.getElementById('rep-temp-sel');
   if(sel){
@@ -4646,10 +4659,12 @@ function rRepTemporada(){
   if(k) k.innerHTML=
     '<div class="kpi"><div class="kl"><i class="ti ti-stack-2"></i> Pilas en temporada</div><div class="kv">'+nSel+'</div></div>'
     +'<div class="kpi ok"><div class="kl"><i class="ti ti-rotate-clockwise"></i> Volteos totales</div><div class="kv">'+(g?g.volteos:0)+'</div></div>'
-    +'<div class="kpi"><div class="kl"><i class="ti ti-chart-bar"></i> Prom. volteos/pila</div><div class="kv">'+fN(nSel>0?g.volteos/nSel:0,1)+'</div></div>';
+    +'<div class="kpi"><div class="kl"><i class="ti ti-chart-bar"></i> Prom. volteos/pila</div><div class="kv">'+fN(nSel>0?g.volteos/nSel:0,1)+'</div></div>'
+    +'<div class="kpi"><div class="kl"><i class="ti ti-coin"></i> Costo acumulado</div><div class="kv">'+fM(g?g.cBr:0)+'</div></div>'
+    +'<div class="kpi"><div class="kl"><i class="ti ti-wallet"></i> Costo actual en pilas</div><div class="kv">'+fM(g?g.cAct:0)+'</div></div>';
   var tbD=document.getElementById('rep-temp-det-tb');
   if(!tbD) return;
-  if(!g || !g.pilas.length){ tbD.innerHTML='<tr><td colspan="6"><div class="em"><i class="ti ti-stack-2"></i>Sin pilas en esta temporada.</div></td></tr>'; return; }
+  if(!g || !g.pilas.length){ tbD.innerHTML='<tr><td colspan="9"><div class="em"><i class="ti ti-stack-2"></i>Sin pilas en esta temporada.</div></td></tr>'; return; }
   var det=g.pilas.slice().sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
   tbD.innerHTML=det.map(function(p){
     return '<tr>'
@@ -4658,7 +4673,10 @@ function rRepTemporada(){
       +'<td>'+eb(p.estado)+'</td>'
       +'<td style="text-align:right">'+fN(tmF(p),2)+'</td>'
       +'<td style="text-align:right">'+fN(tmD(p),2)+'</td>'
-      +'<td style="text-align:right"><strong style="color:var(--ms2)">'+totalVolteos(p.cod)+'</strong></td></tr>';
+      +'<td style="text-align:right"><strong style="color:var(--ms2)">'+totalVolteos(p.cod)+'</strong></td>'
+      +'<td style="text-align:right">'+fM(cBruto(p))+'</td>'
+      +'<td style="text-align:right">'+fM(cT(p))+'</td>'
+      +'<td style="text-align:right">'+fM(ctm(p))+'</td></tr>';
   }).join('');
 }
 
