@@ -4622,7 +4622,8 @@ function rRepTemporada(){
   // Agrupar por temporada
   var porTemp={};
   pilas.forEach(function(p){
-    var t=temporadaDe(p.fecha)||'(sin fecha)';
+    // Las pilas de predespacho se arman con producto que ya estaba en montículo: no se recibió MP nueva, no pertenecen a una temporada.
+    var t=esPredespacho(p)?'Predespacho':(temporadaDe(p.fecha)||'(sin fecha)');
     if(!porTemp[t]) porTemp[t]={pilas:[],volteos:0,tmF:0,cBr:0,cAct:0};
     porTemp[t].pilas.push(p);
     porTemp[t].volteos += totalVolteos(p.cod);
@@ -4630,7 +4631,11 @@ function rRepTemporada(){
     porTemp[t].cBr += cBruto(p);
     porTemp[t].cAct += cT(p);
   });
-  var temps=Object.keys(porTemp).sort(function(a,b){return b.localeCompare(a);}); // más reciente primero
+  var temps=Object.keys(porTemp).sort(function(a,b){
+    var ea=/^\d/.test(a), eb2=/^\d/.test(b);
+    if(ea!==eb2) return ea?-1:1; // las temporadas reales primero, 'Predespacho'/'(sin fecha)' al final
+    return b.localeCompare(a);
+  }); // más reciente primero
   // Tabla resumen por temporada
   var tbR=document.getElementById('rep-temp-resumen-tb');
   if(tbR) tbR.innerHTML = temps.length ? temps.map(function(t){
@@ -4647,12 +4652,12 @@ function rRepTemporada(){
   var sel=document.getElementById('rep-temp-sel');
   if(sel){
     var prev=sel.value;
-    sel.innerHTML=temps.map(function(t){return '<option value="'+t+'">Temporada '+t+'</option>';}).join('');
+    sel.innerHTML=temps.map(function(t){return '<option value="'+t+'">'+(/^\d/.test(t)?'Temporada '+t:t)+'</option>';}).join('');
     if(prev && temps.indexOf(prev)>=0) sel.value=prev;
   }
   var tSel=sel?sel.value:(temps[0]||'');
   var lblEl=document.getElementById('rep-temp-det-lbl');
-  if(lblEl) lblEl.textContent = tSel?('Temporada '+tSel):'—';
+  if(lblEl) lblEl.textContent = tSel?((/^\d/.test(tSel)?'Temporada ':'')+tSel):'—';
   var g=porTemp[tSel];
   var nSel=g?g.pilas.length:0;
   var k=document.getElementById('rep-temp-kpis');
