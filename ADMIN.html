@@ -679,7 +679,7 @@ td.hi{background:var(--ms6)}
       <div id="rep-pane-temporada" style="display:none">
         <div class="ap ap-i" style="margin-bottom:12px"><i class="ti ti-info-circle"></i><div>Total de volteos (incluye volteos y riegos) por pila, agrupados por <strong>temporada</strong> de recepción de materia prima (la temporada arranca en noviembre; ej.: nov-2025 a oct-2026 = "25-26"). Cuentan las pilas con análisis SOLVITA registrado; con la primera casilla se suman también las que ya fueron despachadas o trasladadas a montículo aunque no tengan SOLVITA, y con <strong>"Todas las pilas"</strong> se ven absolutamente todas, estén o no terminadas.</div></div>
         <div class="card" style="margin-bottom:12px"><div class="ch"><div class="ct2"><i class="ti ti-calendar-stats"></i> Resumen por temporada</div></div>
-          <div class="tw"><table><thead><tr><th>Temporada</th><th style="text-align:right">Pilas</th><th style="text-align:right">Volteos totales</th><th style="text-align:right">Prom. volteos/pila</th><th style="text-align:right">TM frescas</th><th style="text-align:right">Costo acumulado</th><th style="text-align:right">Costo actual en pilas</th></tr></thead><tbody id="rep-temp-resumen-tb"></tbody></table></div>
+          <div class="tw"><table><thead><tr><th>Temporada</th><th style="text-align:right">Pilas</th><th style="text-align:right">Volteos totales</th><th style="text-align:right">Prom. volteos/pila</th><th style="text-align:right">TM reducidas</th><th style="text-align:right">Costo acumulado</th><th style="text-align:right">Costo actual en pilas</th></tr></thead><tbody id="rep-temp-resumen-tb"></tbody></table></div>
         </div>
         <div style="display:flex;gap:14px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
           <div style="display:flex;gap:8px;align-items:center">
@@ -697,7 +697,7 @@ td.hi{background:var(--ms6)}
         </div>
         <div class="kr" id="rep-temp-kpis"></div>
         <div class="card"><div class="ch"><div class="ct2"><i class="ti ti-stack-2"></i> Detalle de pilas — <span id="rep-temp-det-lbl"></span></div></div>
-          <div class="tw"><table><thead><tr><th>Código</th><th>Formación</th><th>Estado</th><th style="text-align:right">TM frescas</th><th style="text-align:right">TM disp.</th><th style="text-align:right">Volteos</th><th style="text-align:right">Costo acumulado</th><th style="text-align:right">Costo actual</th><th style="text-align:right">$/TM disp.</th></tr></thead><tbody id="rep-temp-det-tb"></tbody></table></div>
+          <div class="tw"><table><thead><tr><th>Código</th><th>Formación</th><th>Estado</th><th style="text-align:right">TM reducidas</th><th style="text-align:right">TM disp.</th><th style="text-align:right">Volteos</th><th style="text-align:right">Costo acumulado</th><th style="text-align:right">Costo actual</th><th style="text-align:right">$/TM disp.</th></tr></thead><tbody id="rep-temp-det-tb"></tbody></table></div>
           <div style="font-size:10.5px;color:var(--ink4);padding:6px 12px 10px"><strong>Costo acumulado</strong> = todo lo invertido en la pila (materia prima, labores y costos recibidos por traslados) · <strong>Costo actual</strong> = lo que queda en la pila hoy, después de lo que cedió por traslados y despachos (por eso es $0 en las ya despachadas) · <strong>$/TM disp.</strong> = costo actual ÷ TM disponibles.</div>
         </div>
       </div>
@@ -4627,7 +4627,7 @@ function rRepTemporada(){
     if(!porTemp[t]) porTemp[t]={pilas:[],volteos:0,tmF:0,cBr:0,cAct:0};
     porTemp[t].pilas.push(p);
     porTemp[t].volteos += totalVolteos(p.cod);
-    porTemp[t].tmF += tmF(p);
+    porTemp[t].tmF += tmRB(p);
     porTemp[t].cBr += cBruto(p);
     porTemp[t].cAct += cT(p);
   });
@@ -4676,7 +4676,7 @@ function rRepTemporada(){
       +'<td><strong style="color:var(--ms2)">'+p.cod+'</strong></td>'
       +'<td>'+fmt(p.fecha)+'</td>'
       +'<td>'+eb(p.estado)+'</td>'
-      +'<td style="text-align:right">'+fN(tmF(p),2)+'</td>'
+      +'<td style="text-align:right">'+fN(tmRB(p),2)+'</td>'
       +'<td style="text-align:right">'+fN(tmD(p),2)+'</td>'
       +'<td style="text-align:right"><strong style="color:var(--ms2)">'+totalVolteos(p.cod)+'</strong></td>'
       +'<td style="text-align:right">'+fM(cBruto(p))+'</td>'
