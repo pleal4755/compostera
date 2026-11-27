@@ -691,7 +691,7 @@ td.hi{background:var(--ms6)}
             Incluir pilas despachadas / trasladadas a montículo (aunque no tengan SOLVITA registrado)
           </label>
           <label style="display:flex;gap:6px;align-items:center;font-size:11px;color:var(--ink3);cursor:pointer;font-weight:600">
-            <input type="checkbox" id="rep-temp-todas" onchange="rRepTemporada()">
+            <input type="checkbox" id="rep-temp-todas" checked onchange="rRepTemporada()">
             Todas las pilas (aunque no estén terminadas)
           </label>
         </div>
@@ -4615,7 +4615,7 @@ function rRepTemporada(){
   var incEl=document.getElementById('rep-temp-incluir-mov');
   var incluir = incEl ? incEl.checked : true;
   var todEl=document.getElementById('rep-temp-todas');
-  var todas = todEl ? todEl.checked : false;
+  var todas = todEl ? todEl.checked : true;
   var incEl2=document.getElementById('rep-temp-incluir-mov');
   if(incEl2) incEl2.disabled = todas;
   var pilas = todas ? DB.pilas.slice() : DB.pilas.filter(function(p){ return conSolv[p.cod] || (incluir && salida[p.cod]); });
